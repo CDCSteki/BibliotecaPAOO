@@ -1,0 +1,219 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace BibliotecaApp
+{
+    public class Biblioteca
+    {
+        private static Biblioteca singleton;
+
+        private Catalog catalog = Catalog.Instance();
+        private ListaMembri membri = ListaMembri.Instance();
+        private Tranzactii tranzactii = Tranzactii.Instance();
+
+        private Biblioteca() { }
+
+        public static Biblioteca Instance()
+        {
+            if (singleton == null) singleton = new Biblioteca();
+            return singleton;
+        }
+
+        // ---------- membri ----------
+
+        public Rezultat<Membru> AdaugaMembru(string nume, string adresa, string telefon)
+        {
+            if (string.IsNullOrWhiteSpace(nume))
+                return new Rezultat<Membru>(CodRezultat.DateInvalide);
+
+            Membru m = new Membru(nume, adresa, telefon);
+            membri.Insereaza(m);
+            return new Rezultat<Membru>(CodRezultat.Succes, m);
+        }
+
+        public Membru CautaMembru(string idMembru) { return membri.Cauta(idMembru); }
+
+        // ---------- elemente (carti, reviste, ...) ----------
+
+        public Rezultat<AbstractElem> AdaugaElem(ParamFactory paramf)
+        {
+            if (paramf == null || string.IsNullOrWhiteSpace(paramf.Titlu))
+                return new Rezultat<AbstractElem>(CodRezultat.DateInvalide);
+
+            AbstractElem e = AbstractElemFactory.Instance().CreazaElemConcret(paramf);
+            if (e == null)
+                return new Rezultat<AbstractElem>(CodRezultat.TipNecunoscut);
+
+            catalog.Insereaza(e);
+            return new Rezultat<AbstractElem>(CodRezultat.Succes, e);
+        }
+
+        public AbstractElem CautaElem(string idElem) { return catalog.Cauta(idElem); }
+
+        // Se elimina doar daca nu e imprumutat si nu are retineri
+        public Rezultat EliminaElem(string idElem)
+        {
+            AbstractElem e = catalog.Cauta(idElem);
+            if (e == null) return new Rezultat(CodRezultat.ElemNegasit);
+            if (e.EsteImprumutat()) return new Rezultat(CodRezultat.ElemImprumutat);
+            if (e.AreRetineri()) return new Rezultat(CodRezultat.ElemAreRetineri);
+
+            catalog.Sterge(e);
+            return new Rezultat(CodRezultat.Succes);
+        }
+
+        public List<AbstractElem> GetElemImprumutate(string idMembru)
+        {
+            Membru m = membri.Cauta(idMembru);
+            if (m == null) return null;
+
+            List<AbstractElem> rezultat = new List<AbstractElem>();
+            foreach (Imprumut i in m.GetImprumuturi())
+                rezultat.Add(i.GetElem());
+            return rezultat;
+        }
+
+        public int ParcurgeCatalog(IAbstractElemVisitor viz)
+        {
+            List<AbstractElem> elemente = catalog.GetToate();
+            foreach (AbstractElem e in elemente)
+                e.Accept(viz);
+            return elemente.Count;
+        }
+
+        // ---------- imprumut / returnare ----------
+
+        public Rezultat<Imprumut> ImprumutaElem(string idElem, string idMembru)
+        {
+            Membru m = membri.Cauta(idMembru);
+            if (m == null) return new Rezultat<Imprumut>(CodRezultat.MembruNegasit);
+
+            AbstractElem e = catalog.Cauta(idElem);
+            if (e == null) return new Rezultat<Imprumut>(CodRezultat.ElemNegasit);
+            if (e.EsteImprumutat()) return new Rezultat<Imprumut>(CodRezultat.ElemDejaImprumutat);
+
+            Imprumut i = new Imprumut(m, e);
+            e.AdaugaImprumut(i);
+            m.AdaugaImprumut(i);
+            InregistreazaTranzactie(TipTranzactie.Imprumut, m, e, 0m);
+            return new Rezultat<Imprumut>(CodRezultat.Succes, i);
+        }
+
+        public RezultatReturnare ReturneazaElem(string idElem)
+        {
+            return ReturneazaElem(idElem, DateTime.Now);
+        }
+
+        public RezultatReturnare ReturneazaElem(string idElem, DateTime dataReturnare)
+        {
+            AbstractElem e = catalog.Cauta(idElem);
+            if (e == null) return new RezultatReturnare(CodRezultat.ElemNegasit);
+            if (!e.EsteImprumutat()) return new RezultatReturnare(CodRezultat.ElemNeimprumutat);
+
+            Imprumut imprumut = e.GetImprumut();
+            Membru m = imprumut.GetMembru();
+            bool areRetineri = e.AreRetineri();
+
+            RezultatReturnare rez = new RezultatReturnare(CodRezultat.Succes);
+            rez.ZileIntarziere = imprumut.ZileIntarziere(dataReturnare);
+            rez.Penalizare = imprumut.CalculeazaPenalizare(dataReturnare, areRetineri);
+            rez.PenalizareDublata = rez.ArePenalizare && areRetineri;
+
+            m.Returneaza(e);
+            e.MarcheazaNeimprumutat();
+            InregistreazaTranzactie(TipTranzactie.Retur, m, e, 0m);
+
+            if (rez.ArePenalizare)
+            {
+                m.AdaugaPenalizare(rez.Penalizare);
+                InregistreazaTranzactie(TipTranzactie.Penalizare, m, e, rez.Penalizare);
+            }
+
+            rez.MembruNotificat = ProceseazaRetineri(e);
+            return rez;
+        }
+
+        // ---------- retineri ----------
+
+        // Retinerile se pun doar pe elemente imprumutate
+        public Rezultat<Retinere> PlaseazaRetinere(string idMembru, string idElem, int nrZile)
+        {
+            if (nrZile <= 0) return new Rezultat<Retinere>(CodRezultat.DateInvalide);
+
+            Membru m = membri.Cauta(idMembru);
+            if (m == null) return new Rezultat<Retinere>(CodRezultat.MembruNegasit);
+
+            AbstractElem e = catalog.Cauta(idElem);
+            if (e == null) return new Rezultat<Retinere>(CodRezultat.ElemNegasit);
+            if (!e.EsteImprumutat()) return new Rezultat<Retinere>(CodRezultat.ElemNeimprumutat);
+
+            Retinere r = new Retinere(m, e, nrZile);
+            if (!e.AdaugaRetinere(r)) return new Rezultat<Retinere>(CodRezultat.RetinereExistenta);
+
+            InregistreazaTranzactie(TipTranzactie.PlasareRetinere, m, e, 0m);
+            return new Rezultat<Retinere>(CodRezultat.Succes, r);
+        }
+
+        public Rezultat AnuleazaRetinere(string idElem, string idMembru)
+        {
+            Membru m = membri.Cauta(idMembru);
+            if (m == null) return new Rezultat(CodRezultat.MembruNegasit);
+
+            AbstractElem e = catalog.Cauta(idElem);
+            if (e == null) return new Rezultat(CodRezultat.ElemNegasit);
+
+            Retinere r = e.GasesteRetinere(m);
+            if (r == null) return new Rezultat(CodRezultat.RetinereInexistenta);
+
+            e.StergeRetinere(r);
+            InregistreazaTranzactie(TipTranzactie.AnulareRetinere, m, e, 0m);
+            return new Rezultat(CodRezultat.Succes);
+        }
+
+        // Primul membru valid din lista este notificat; returneaza membrul sau null
+        public Membru ProceseazaRetineri(AbstractElem e)
+        {
+            Retinere r = e.GetPrimaRetinereValida();
+            if (r == null) return null;
+
+            Membru m = r.GetMembru();
+            m.NotificaDisponibilitate(e);
+            e.StergeRetinere(r);
+            InregistreazaTranzactie(TipTranzactie.AnulareRetinere, m, e, 0m);
+            return m;
+        }
+
+        // ---------- penalizari ----------
+
+        public Rezultat PlatestePenalizare(string idMembru, decimal suma)
+        {
+            Membru m = membri.Cauta(idMembru);
+            if (m == null) return new Rezultat(CodRezultat.MembruNegasit);
+            if (m.GetPenalizare() <= 0) return new Rezultat(CodRezultat.FaraPenalizare);
+            if (suma <= 0) return new Rezultat(CodRezultat.SumaInvalida);
+            if (suma > m.GetPenalizare()) return new Rezultat(CodRezultat.SumaPreaMare);
+
+            m.PlatestePenalizare(suma);
+            tranzactii.AdaugaTranzactie(new Tranzactie(TipTranzactie.PlataPenalizare, DateTime.Now, m, null, suma));
+            return new Rezultat(CodRezultat.Succes);
+        }
+
+        // ---------- tranzactii ----------
+
+        public List<Tranzactie> GetTranzactii(string idMembru)
+        {
+            if (membri.Cauta(idMembru) == null) return null;
+            return tranzactii.GetTranzactii(idMembru);
+        }
+
+        public List<Tranzactie> GetToateTranzactiile() { return tranzactii.GetToate(); }
+
+        private void InregistreazaTranzactie(TipTranzactie tip, Membru m, AbstractElem e, decimal suma)
+        {
+            tranzactii.AdaugaTranzactie(new Tranzactie(tip, DateTime.Now, m, e, suma));
+        }
+    }
+}
