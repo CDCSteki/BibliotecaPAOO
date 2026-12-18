@@ -104,7 +104,6 @@ namespace BibliotecaApp
             }
         }
 
-        // Enter = data de azi
         static DateTime CitesteDataReturnare()
         {
             while (true)
@@ -232,38 +231,34 @@ namespace BibliotecaApp
 
         static void ProceseazaImprumut(Membru m, AbstractElem e)
         {
-            // element indisponibil: lasam Biblioteca sa spuna motivul
-            if (e.EsteImprumutat())
-            {
-                Console.WriteLine(biblioteca.ImprumutaElem(e.GetID(), m.GetID(), false, false).Mesaj);
-                return;
-            }
+            RezultatImprumut rez = biblioteca.ImprumutaElem(e.GetID(), m.GetID(), false, false);
+            bool inSala = false;
+            bool taxaPlatita = false;
 
-            bool inSala = e.EsteInSala();
-            if (inSala)
+            if (rez.Cod == CodRezultat.ElemDoarInSala)
             {
-                Console.WriteLine(Nume(e) + " este acum in sala de lectura si ramane indisponibil pana la returnare (de returnat in aceeasi zi).");
+                Console.WriteLine(Nume(e) + " este disponibil doar in sala de lectura (de returnat in aceeasi zi).");
                 if (!CitesteDaNu("Membrul doreste sa-l citeasca in sala? (da/nu)"))
                 {
                     Console.WriteLine("Operatie anulata.");
                     return;
                 }
+                inSala = true;
+                rez = biblioteca.ImprumutaElem(e.GetID(), m.GetID(), inSala, false);
             }
 
-            bool taxaPlatita = false;
-            decimal taxa = e.GetTaxaTotala();
-            if (taxa > 0)
+            if (rez.Cod == CodRezultat.TaxaNeplatita)
             {
-                Console.WriteLine(Nume(e) + " are taxa: " + Lei(taxa) + ".");
-                taxaPlatita = CitesteDaNu("Membrul plateste taxa acum? (da/nu)");
-                if (!taxaPlatita)
+                Console.WriteLine(Nume(e) + " are taxa: " + Lei(rez.Taxa) + ".");
+                if (!CitesteDaNu("Membrul plateste taxa acum? (da/nu)"))
                 {
                     Console.WriteLine("Operatie anulata: taxa nu a fost platita.");
                     return;
                 }
+                taxaPlatita = true;
+                rez = biblioteca.ImprumutaElem(e.GetID(), m.GetID(), inSala, taxaPlatita);
             }
 
-            RezultatImprumut rez = biblioteca.ImprumutaElem(e.GetID(), m.GetID(), inSala, taxaPlatita);
             if (!rez.Succes)
             {
                 Console.WriteLine(rez.Mesaj);
@@ -392,8 +387,9 @@ namespace BibliotecaApp
             }
 
             FormatAfisare format = new FormatAfisare();
-            e.Accept(format);
-            Console.Write(format.GetText());
+            string text = biblioteca.FormateazaElem(idElem, format);
+            if (text != null)
+                Console.WriteLine(text);
 
             Console.WriteLine("Are retineri: " + (e.AreRetineri() ? "da" : "nu"));
         }

@@ -30,5 +30,11 @@ namespace BibliotecaApp
         public override void StergeRetinere(Retinere r) { element.StergeRetinere(r); }
         public override bool EsteInSala() { return element.EsteInSala(); }
         public override decimal GetTaxaTotala() { return element.GetTaxaTotala(); }
+        public override Membru GetRezervatPentru() { return element.GetRezervatPentru(); }
+        public override DateTime? GetRezervareExpiraLa() { return element.GetRezervareExpiraLa(); }
+        public override bool EsteRezervatValid() { return element.EsteRezervatValid(); }
+        public override void RezervaPentru(Membru m) { element.RezervaPentru(m); }
+        public override void ElibereazaRezervare() { element.ElibereazaRezervare(); }
+        public override void CurataRetineriExpirate() { element.CurataRetineriExpirate(); }
     }
 }

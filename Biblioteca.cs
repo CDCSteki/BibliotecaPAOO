@@ -61,6 +61,8 @@ namespace BibliotecaApp
             if (e == null) return new Rezultat(CodRezultat.ElemNegasit);
             if (e.EsteImprumutat()) return new Rezultat(CodRezultat.ElemImprumutat);
             if (e.AreRetineri()) return new Rezultat(CodRezultat.ElemAreRetineri);
+            ActualizeazaRezervare(e);
+            if (e.EsteRezervatValid()) return new Rezultat(CodRezultat.ElemAreRetineri);
 
             catalog.Sterge(e);
             return new Rezultat(CodRezultat.Succes);
@@ -84,6 +86,9 @@ namespace BibliotecaApp
             AbstractElem e = catalog.Cauta(idElem);
             if (e == null) return new RezultatImprumut(CodRezultat.ElemNegasit);
             if (e.EsteImprumutat()) return new RezultatImprumut(CodRezultat.ElemDejaImprumutat);
+            ActualizeazaRezervare(e);
+            if (e.EsteRezervatValid() && e.GetRezervatPentru() != m)
+                return new RezultatImprumut(CodRezultat.ElemRezervatAltMembru);
 
             // elementul din sala nu se imprumuta acasa: citirea in sala trebuie confirmata
             bool inSala = e.EsteInSala();
@@ -99,6 +104,8 @@ namespace BibliotecaApp
 
             Imprumut i = new Imprumut(m, e, inSala);
             e.AdaugaImprumut(i);
+            if (e.GetRezervatPentru() == m)
+                e.ElibereazaRezervare();
             m.AdaugaImprumut(i);
             InregistreazaTranzactie(inSala ? TipTranzactie.CitireInSala : TipTranzactie.Imprumut, m, e, 0m);
             if (taxa > 0) InregistreazaTranzactie(TipTranzactie.PlataTaxa, m, e, taxa);
@@ -167,6 +174,17 @@ namespace BibliotecaApp
             AbstractElem e = catalog.Cauta(idElem);
             if (e == null) return new Rezultat(CodRezultat.ElemNegasit);
 
+            ActualizeazaRezervare(e);
+            e.CurataRetineriExpirate();
+
+            if (e.EsteRezervatValid() && e.GetRezervatPentru() == m)
+            {
+                e.ElibereazaRezervare();
+                InregistreazaTranzactie(TipTranzactie.AnulareRetinere, m, e, 0m);
+                ProceseazaRetineri(e);
+                return new Rezultat(CodRezultat.Succes);
+            }
+
             Retinere r = e.GasesteRetinere(m);
             if (r == null) return new Rezultat(CodRezultat.RetinereInexistenta);
 
@@ -178,12 +196,14 @@ namespace BibliotecaApp
         // Primul membru valid din lista este notificat; returneaza membrul sau null
         public Membru ProceseazaRetineri(AbstractElem e)
         {
+            e.CurataRetineriExpirate();
             Retinere r = e.GetPrimaRetinereValida();
             if (r == null) return null;
 
             Membru m = r.GetMembru();
             m.NotificaDisponibilitate(e);
             e.StergeRetinere(r);
+            e.RezervaPentru(m);
             InregistreazaTranzactie(TipTranzactie.NotificareRetinere, m, e, 0m);
             return m;
         }
@@ -203,6 +223,15 @@ namespace BibliotecaApp
                 return new Rezultat(CodRezultat.RetinereExistenta);
 
             return new Rezultat(CodRezultat.Succes);
+        }
+
+        private void ActualizeazaRezervare(AbstractElem e)
+        {
+            if (e.GetRezervatPentru() != null && !e.EsteRezervatValid())
+            {
+                e.ElibereazaRezervare();
+                ProceseazaRetineri(e);
+            }
         }
 
         // ---------- penalizari ----------
@@ -233,6 +262,17 @@ namespace BibliotecaApp
         private void InregistreazaTranzactie(TipTranzactie tip, Membru m, AbstractElem e, decimal suma)
         {
             tranzactii.AdaugaTranzactie(new Tranzactie(tip, DateTime.Now, m, e, suma));
+        }
+
+        // ---------- helper ----------
+
+        public string FormateazaElem(string idElem, IAbstractElemVisitor viz)
+        {
+            AbstractElem e = catalog.Cauta(idElem);
+            if (e == null) return null;
+            e.Accept(viz);
+            return viz is FormatAfisare fa ? fa.GetText()
+                 : (viz is FormatCompact fc ? fc.GetText() : "");
         }
     }
 }

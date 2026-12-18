@@ -12,6 +12,10 @@ namespace BibliotecaApp
         private string titlu;
         private Imprumut imprumutatDe;
         private List<Retinere> retineri = new List<Retinere>();
+        public const int ZileRezervare = 3;
+
+        private Membru rezervatPentru;
+        private DateTime? rezervareExpiraLa;
 
         protected AbstractElem(string id, string titlu)
         {
@@ -33,6 +37,8 @@ namespace BibliotecaApp
         public virtual void MarcheazaNeimprumutat() { imprumutatDe = null; }
         public virtual bool EsteInSala() { return false; }
         public virtual decimal GetTaxaTotala() { return 0m; }
+        public virtual Membru GetRezervatPentru() { return rezervatPentru; }
+        public virtual DateTime? GetRezervareExpiraLa() { return rezervareExpiraLa; }
 
         public virtual bool AdaugaRetinere(Retinere r)
         {
@@ -57,5 +63,27 @@ namespace BibliotecaApp
         }
 
         public virtual void StergeRetinere(Retinere r) { retineri.Remove(r); }
+
+        public virtual bool EsteRezervatValid()
+        {
+            return rezervatPentru != null && rezervareExpiraLa.HasValue && DateTime.Now <= rezervareExpiraLa.Value;
+        }
+
+        public virtual void RezervaPentru(Membru m)
+        {
+            rezervatPentru = m;
+            rezervareExpiraLa = DateTime.Now.AddDays(ZileRezervare);
+        }
+
+        public virtual void ElibereazaRezervare()
+        {
+            rezervatPentru = null;
+            rezervareExpiraLa = null;
+        }
+
+        public virtual void CurataRetineriExpirate()
+        {
+            retineri.RemoveAll(x => !x.EsteValida());
+        }
     }
 }

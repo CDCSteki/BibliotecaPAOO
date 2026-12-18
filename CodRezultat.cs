@@ -19,6 +19,7 @@ namespace BibliotecaApp
         ElemAreRetineri,
         RetinereExistenta,
         RetinereInexistenta,
+        ElemRezervatAltMembru,
         FaraPenalizare,
         SumaInvalida,
         SumaPreaMare,

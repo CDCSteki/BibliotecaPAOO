@@ -32,6 +32,7 @@ namespace BibliotecaApp
                     case CodRezultat.ElemAreRetineri: return "Elementul are retineri, nu poate fi eliminat.";
                     case CodRezultat.RetinereExistenta: return "Membrul are deja o retinere pe acest element.";
                     case CodRezultat.RetinereInexistenta: return "Membrul nu are nicio retinere pe acest element.";
+                    case CodRezultat.ElemRezervatAltMembru: return "Elementul este rezervat pentru un alt membru.";
                     case CodRezultat.FaraPenalizare: return "Membrul nu are penalizari de platit.";
                     case CodRezultat.SumaInvalida: return "Suma trebuie sa fie pozitiva.";
                     case CodRezultat.SumaPreaMare: return "Suma depaseste penalizarea datorata.";
