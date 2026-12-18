@@ -12,6 +12,7 @@ namespace BibliotecaApp
         static void Main(string[] args)
         {
             Console.OutputEncoding = System.Text.Encoding.UTF8;
+            IncarcaDateTest();
             bool iesire = false;
 
             while (!iesire)
@@ -351,6 +352,8 @@ namespace BibliotecaApp
             }
 
             Console.WriteLine("Membru: " + m.GetNume() + " (ID " + m.GetID() + ")");
+            Console.WriteLine("Adresa: " + m.GetAdresa());
+            Console.WriteLine("Telefon: " + m.GetNrTelefon());
             Console.WriteLine("Penalizare datorata: " + Lei(m.GetPenalizare()));
 
             List<string> notificari = m.GetNotificari();
@@ -483,8 +486,26 @@ namespace BibliotecaApp
 
             foreach (Membru m in lista)
                 Console.WriteLine("[" + m.GetID() + "] " + m.GetNume() +
+                                  " | tel: " + m.GetNrTelefon() +
+                                  " | adresa: " + m.GetAdresa() +
                                   " | imprumuturi: " + m.GetImprumuturi().Count +
                                   " | penalizare: " + Lei(m.GetPenalizare()));
+        }
+
+        static void IncarcaDateTest()
+        {
+            biblioteca.AdaugaMembru("Ion Popescu", "Str. Republicii 10", "0740111222");
+            biblioteca.AdaugaMembru("Maria Ionescu", "Bd. Decebal 25", "0740333444");
+            biblioteca.AdaugaMembru("Andrei Pop", "Str. Clujului 5", "0740555666");
+
+            biblioteca.AdaugaElem(new CarteParamFactory("Ion", "Liviu Rebreanu", false, 0m));
+            biblioteca.AdaugaElem(new CarteParamFactory("Morometii", "Marin Preda", false, AbstractElemFactory.TAXA));
+            biblioteca.AdaugaElem(new CarteParamFactory("Dictionar Explicativ", "Academia Romana", true, 0m));
+            biblioteca.AdaugaElem(new CarteParamFactory("Manuscris Rara", "Anonim", true, AbstractElemFactory.TAXA));
+
+            biblioteca.AdaugaElem(new RevistaParamFactory("National Geographic", false, 0m));
+            biblioteca.AdaugaElem(new RevistaParamFactory("Stiinta si Tehnica", false, AbstractElemFactory.TAXA));
+            biblioteca.AdaugaElem(new RevistaParamFactory("Arhiva Veche", true, 0m));
         }
     }
 }

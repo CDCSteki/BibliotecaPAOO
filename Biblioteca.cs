@@ -152,7 +152,7 @@ namespace BibliotecaApp
             Membru m = membri.Cauta(idMembru);
             AbstractElem e = catalog.Cauta(idElem);
 
-            Retinere r = new Retinere(m, e, nrZile);
+            Retinere r = new Retinere(m, nrZile);
             if (!e.AdaugaRetinere(r)) return new Rezultat<Retinere>(CodRezultat.RetinereExistenta);
 
             InregistreazaTranzactie(TipTranzactie.PlasareRetinere, m, e, 0m);
