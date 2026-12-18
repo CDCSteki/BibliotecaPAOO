@@ -33,7 +33,8 @@ namespace BibliotecaApp
         public bool Compara(string id) { return this.id == id; }
         public string GetID() { return id; }
         public string GetNume() { return nume; }
-
+        public string GetAdresa() { return adresa; }
+        public string GetNrTelefon() { return nrTelefon; }
         public void AdaugaImprumut(Imprumut imprumut) { imprumuturi.Add(imprumut); }
 
         public void Returneaza(AbstractElem elem)

@@ -13,6 +13,7 @@ namespace BibliotecaApp
         public const int ZileSala = 0;
         private bool inSala;
 
+        private DateTime dataImprumut;
         private DateTime dataLimita;
         private Membru membru;
         private AbstractElem elem;
@@ -24,8 +25,10 @@ namespace BibliotecaApp
             this.membru = membru;
             this.elem = elem;
             this.inSala = inSala;
-            this.dataLimita = DateTime.Now.AddDays(inSala ? ZileSala : ZileImprumut);
+            this.dataImprumut = DateTime.Now;
+            this.dataLimita = dataImprumut.AddDays(inSala ? ZileSala : ZileImprumut);
         }
+        public DateTime GetDataImprumut() { return dataImprumut; }
         public bool GetInSala() { return inSala; }
         public Membru GetMembru() { return membru; }
         public AbstractElem GetElem() { return elem; }

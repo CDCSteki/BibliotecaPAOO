@@ -36,6 +36,7 @@ namespace BibliotecaApp
                     case "12": TranzactiiMembru(); break;
                     case "13": ToateTranzactiile(); break;
                     case "14": AfiseazaCatalog(); break;
+                    case "15": AfiseazaMembri(); break;
                     case "0": iesire = true; break;
                     default: Console.WriteLine("Optiune invalida."); break;
                 }
@@ -68,6 +69,7 @@ namespace BibliotecaApp
             Console.WriteLine("12. Tranzactiile unui membru");
             Console.WriteLine("13. Toate tranzactiile");
             Console.WriteLine("14. Afiseaza catalogul");
+            Console.WriteLine("15. Afiseaza membrii");
             Console.WriteLine(" 0. Iesire");
             Console.WriteLine("==================================");
         }
@@ -239,7 +241,7 @@ namespace BibliotecaApp
             bool inSala = e.EsteInSala();
             if (inSala)
             {
-                Console.WriteLine(Nume(e) + " poate fi citit doar in sala de lectura.");
+                Console.WriteLine(Nume(e) + " este acum in sala de lectura si ramane indisponibil pana la returnare (de returnat in aceeasi zi).");
                 if (!CitesteDaNu("Membrul doreste sa-l citeasca in sala? (da/nu)"))
                 {
                     Console.WriteLine("Operatie anulata.");
@@ -299,12 +301,20 @@ namespace BibliotecaApp
 
         static void PlaseazaRetinere()
         {
-            string idMembru = Citeste("ID membru");
-            string idElem = Citeste("ID element");
+            Membru m = CitesteMembruExistent();
+            if (m == null) return;
 
-            // anuntam taxa inainte ca membrul sa se angajeze sa astepte elementul
-            AbstractElem e = biblioteca.CautaElem(idElem);
-            if (e != null && !e.EsteInSala() && e.GetTaxaTotala() > 0)
+            AbstractElem e = CitesteElemExistent();
+            if (e == null) return;
+
+            Rezultat verificare = biblioteca.VerificaRetinere(m.GetID(), e.GetID());
+            if (!verificare.Succes)
+            {
+                Console.WriteLine(verificare.Mesaj);
+                return;
+            }
+
+            if (e.GetTaxaTotala() > 0)
             {
                 Console.WriteLine(Nume(e) + " are taxa de imprumut: " + Lei(e.GetTaxaTotala()) +
                                   ", care se plateste la imprumut, nu la plasarea retinerii.");
@@ -317,7 +327,7 @@ namespace BibliotecaApp
 
             int nrZile = CitesteInt("Numar zile dupa care elementul nu mai este dorit");
 
-            Rezultat<Retinere> rez = biblioteca.PlaseazaRetinere(idMembru, idElem, nrZile);
+            Rezultat<Retinere> rez = biblioteca.PlaseazaRetinere(m.GetID(), e.GetID(), nrZile);
             Console.WriteLine(rez.Succes ? "Retinere plasata." : rez.Mesaj);
         }
 
@@ -362,7 +372,7 @@ namespace BibliotecaApp
             foreach (Imprumut i in imprumuturi)
             {
                 string termen = i.GetInSala()
-                    ? "in sala de lectura"
+                    ? "in sala de lectura (de returnat in aceeasi zi)"
                     : "de returnat pana la " + i.GetDataLimita().ToString("dd.MM.yyyy");
                 Console.WriteLine("  - " + Nume(i.GetElem()) + " (ID " + i.GetElem().GetID() + "), " + termen);
             }
@@ -465,6 +475,16 @@ namespace BibliotecaApp
             }
 
             Console.WriteLine(text == "" ? "Catalogul este gol." : text);
+        }
+        static void AfiseazaMembri()
+        {
+            List<Membru> lista = biblioteca.GetMembri();
+            if (lista.Count == 0) { Console.WriteLine("Nu exista membri."); return; }
+
+            foreach (Membru m in lista)
+                Console.WriteLine("[" + m.GetID() + "] " + m.GetNume() +
+                                  " | imprumuturi: " + m.GetImprumuturi().Count +
+                                  " | penalizare: " + Lei(m.GetPenalizare()));
         }
     }
 }

@@ -35,6 +35,7 @@ namespace BibliotecaApp
         }
 
         public Membru CautaMembru(string idMembru) { return membri.Cauta(idMembru); }
+        public List<Membru> GetMembri() { return membri.GetToate(); }
 
         // ---------- elemente (carti, reviste, ...) ----------
 
@@ -130,6 +131,8 @@ namespace BibliotecaApp
             if (!e.EsteImprumutat()) return new RezultatReturnare(CodRezultat.ElemNeimprumutat);
 
             Imprumut imprumut = e.GetImprumut();
+            if (dataReturnare.Date < imprumut.GetDataImprumut().Date)
+                return new RezultatReturnare(CodRezultat.DataReturnareInvalida);
             Membru m = imprumut.GetMembru();
             bool areRetineri = e.AreRetineri();
 
@@ -159,14 +162,11 @@ namespace BibliotecaApp
         {
             if (nrZile <= 0) return new Rezultat<Retinere>(CodRezultat.DateInvalide);
 
+            Rezultat verificare = VerificaRetinere(idMembru, idElem);
+            if (!verificare.Succes) return new Rezultat<Retinere>(verificare.Cod);
+
             Membru m = membri.Cauta(idMembru);
-            if (m == null) return new Rezultat<Retinere>(CodRezultat.MembruNegasit);
-
             AbstractElem e = catalog.Cauta(idElem);
-            if (e == null) return new Rezultat<Retinere>(CodRezultat.ElemNegasit);
-            if (e.EsteInSala()) return new Rezultat<Retinere>(CodRezultat.RetinereInterzisa);
-            if (!e.EsteImprumutat()) return new Rezultat<Retinere>(CodRezultat.ElemNeimprumutat);
-
 
             Retinere r = new Retinere(m, e, nrZile);
             if (!e.AdaugaRetinere(r)) return new Rezultat<Retinere>(CodRezultat.RetinereExistenta);
@@ -200,8 +200,25 @@ namespace BibliotecaApp
             Membru m = r.GetMembru();
             m.NotificaDisponibilitate(e);
             e.StergeRetinere(r);
-            InregistreazaTranzactie(TipTranzactie.AnulareRetinere, m, e, 0m);
+            InregistreazaTranzactie(TipTranzactie.NotificareRetinere, m, e, 0m);
             return m;
+        }
+
+        public Rezultat VerificaRetinere(string idMembru, string idElem)
+        {
+            Membru m = membri.Cauta(idMembru);
+            if (m == null) return new Rezultat(CodRezultat.MembruNegasit);
+
+            AbstractElem e = catalog.Cauta(idElem);
+            if (e == null) return new Rezultat(CodRezultat.ElemNegasit);
+            if (e.EsteInSala()) return new Rezultat(CodRezultat.RetinereInterzisa);
+            if (!e.EsteImprumutat()) return new Rezultat(CodRezultat.ElemNeimprumutat);
+            if (e.GetImprumut().GetMembru() == m)
+                return new Rezultat(CodRezultat.ElemImprumutatDeMembru);
+            if (e.GasesteRetinere(m) != null && e.GasesteRetinere(m).EsteValida())
+                return new Rezultat(CodRezultat.RetinereExistenta);
+
+            return new Rezultat(CodRezultat.Succes);
         }
 
         // ---------- penalizari ----------

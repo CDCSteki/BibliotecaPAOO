@@ -24,6 +24,8 @@ namespace BibliotecaApp
         SumaPreaMare,
         ElemDoarInSala,
         TaxaNeplatita,
-        RetinereInterzisa
+        RetinereInterzisa,
+        ElemImprumutatDeMembru,
+        DataReturnareInvalida
     }
 }

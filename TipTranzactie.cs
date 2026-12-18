@@ -12,6 +12,7 @@ namespace BibliotecaApp
         Retur,
         PlasareRetinere,
         AnulareRetinere,
+        NotificareRetinere,
         Penalizare,
         PlataPenalizare,
         PlataTaxa,

@@ -38,6 +38,8 @@ namespace BibliotecaApp
                     case CodRezultat.ElemDoarInSala: return "Elementul poate fi citit doar in sala de lectura si nu se poate imprumuta.";
                     case CodRezultat.TaxaNeplatita: return "Elementul are taxa de imprumut, care trebuie platita inainte de imprumut.";
                     case CodRezultat.RetinereInterzisa: return "Pentru elementele disponibile doar in sala de lectura nu se pot plasa retineri.";
+                    case CodRezultat.ElemImprumutatDeMembru: return "Membrul are deja acest element imprumutat, nu poate plasa retinere pe el.";
+                    case CodRezultat.DataReturnareInvalida: return "Data returnarii nu poate fi anterioara datei imprumutului.";
                     default: return "Operatie necunoscuta.";
                 }
             }
