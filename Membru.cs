@@ -1,11 +1,11 @@
 ﻿using System;
+using System;
 using System.Collections.Generic;
+using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
-
-using System;
-using System.Collections.Generic;
 
 namespace BibliotecaApp
 {
@@ -45,7 +45,13 @@ namespace BibliotecaApp
 
         public void NotificaDisponibilitate(AbstractElem elem)
         {
-            notificari.Add(elem.GetTip() + " '" + elem.GetTitlu() + "' (ID " + elem.GetID() + ") este disponibil(a).");
+            string mesaj = elem.GetTip() + " '" + elem.GetTitlu() + "' (ID " + elem.GetID() + ") este disponibil(a).";
+
+            decimal taxa = elem.GetTaxaTotala();
+            if (taxa > 0)
+                mesaj += " Taxa de imprumut: " + taxa.ToString("0.00", CultureInfo.InvariantCulture) + " lei.";
+
+            notificari.Add(mesaj);
         }
 
         public List<string> GetNotificari() { return new List<string>(notificari); }

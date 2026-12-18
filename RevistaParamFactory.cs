@@ -9,6 +9,7 @@ namespace BibliotecaApp
 {
     public class RevistaParamFactory : ParamFactory
     {
-        public RevistaParamFactory(string titlu) : base(titlu) { }
+        public RevistaParamFactory(string titlu) : base(titlu, false, 0m) { }
+        public RevistaParamFactory(string titlu, bool inSala, decimal taxa) : base(titlu, inSala, taxa) { }
     }
 }

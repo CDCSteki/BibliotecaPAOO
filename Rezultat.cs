@@ -35,6 +35,9 @@ namespace BibliotecaApp
                     case CodRezultat.FaraPenalizare: return "Membrul nu are penalizari de platit.";
                     case CodRezultat.SumaInvalida: return "Suma trebuie sa fie pozitiva.";
                     case CodRezultat.SumaPreaMare: return "Suma depaseste penalizarea datorata.";
+                    case CodRezultat.ElemDoarInSala: return "Elementul poate fi citit doar in sala de lectura si nu se poate imprumuta.";
+                    case CodRezultat.TaxaNeplatita: return "Elementul are taxa de imprumut, care trebuie platita inainte de imprumut.";
+                    case CodRezultat.RetinereInterzisa: return "Pentru elementele disponibile doar in sala de lectura nu se pot plasa retineri.";
                     default: return "Operatie necunoscuta.";
                 }
             }
@@ -61,5 +64,12 @@ namespace BibliotecaApp
         public Membru MembruNotificat { get; set; }
 
         public bool ArePenalizare { get { return Penalizare > 0; } }
+    }
+    public class RezultatImprumut : Rezultat<Imprumut>
+    {
+        public RezultatImprumut(CodRezultat cod) : base(cod) { }
+        public RezultatImprumut(CodRezultat cod, Imprumut imprumut) : base(cod, imprumut) { }
+
+        public decimal Taxa { get; set; }       // taxa datorata sau incasata
     }
 }

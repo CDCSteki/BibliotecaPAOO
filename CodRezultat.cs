@@ -21,6 +21,9 @@ namespace BibliotecaApp
         RetinereInexistenta,
         FaraPenalizare,
         SumaInvalida,
-        SumaPreaMare
+        SumaPreaMare,
+        ElemDoarInSala,
+        TaxaNeplatita,
+        RetinereInterzisa
     }
 }

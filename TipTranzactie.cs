@@ -13,6 +13,8 @@ namespace BibliotecaApp
         PlasareRetinere,
         AnulareRetinere,
         Penalizare,
-        PlataPenalizare
+        PlataPenalizare,
+        PlataTaxa,
+        CitireInSala
     }
 }

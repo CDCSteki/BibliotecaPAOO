@@ -26,33 +26,36 @@ namespace BibliotecaApp
         public abstract void Accept(IAbstractElemVisitor viz);
         public abstract string GetTip();
 
-        public bool EsteImprumutat() { return imprumutatDe != null; }
-        public bool AreRetineri() { return retineri.Count > 0; }
-        public Imprumut GetImprumut() { return imprumutatDe; }
-        public void AdaugaImprumut(Imprumut i) { imprumutatDe = i; }
-        public void MarcheazaNeimprumutat() { imprumutatDe = null; }
+        public virtual bool EsteImprumutat() { return imprumutatDe != null; }
+        public virtual bool AreRetineri() { return retineri.Exists(r => r.EsteValida()); }
+        public virtual Imprumut GetImprumut() { return imprumutatDe; }
+        public virtual void AdaugaImprumut(Imprumut i) { imprumutatDe = i; }
+        public virtual void MarcheazaNeimprumutat() { imprumutatDe = null; }
+        public virtual bool EsteInSala() { return false; }
+        public virtual decimal GetTaxaTotala() { return 0m; }
 
-        public bool AdaugaRetinere(Retinere r)
+        public virtual bool AdaugaRetinere(Retinere r)
         {
+            retineri.RemoveAll(x => !x.EsteValida());
             if (GasesteRetinere(r.GetMembru()) != null) return false;
             retineri.Add(r);
             return true;
         }
 
-        public Retinere GasesteRetinere(Membru m)
+        public virtual Retinere GasesteRetinere(Membru m)
         {
             foreach (Retinere r in retineri)
                 if (r.GetMembru() == m) return r;
             return null;
         }
 
-        public Retinere GetPrimaRetinereValida()
+        public virtual Retinere GetPrimaRetinereValida()
         {
             foreach (Retinere r in retineri)
                 if (r.EsteValida()) return r;
             return null;
         }
 
-        public void StergeRetinere(Retinere r) { retineri.Remove(r); }
+        public virtual void StergeRetinere(Retinere r) { retineri.Remove(r); }
     }
 }

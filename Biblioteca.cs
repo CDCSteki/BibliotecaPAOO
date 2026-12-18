@@ -86,20 +86,36 @@ namespace BibliotecaApp
 
         // ---------- imprumut / returnare ----------
 
-        public Rezultat<Imprumut> ImprumutaElem(string idElem, string idMembru)
+        public RezultatImprumut ImprumutaElem(string idElem, string idMembru, bool citireInSala, bool taxaPlatita)
         {
             Membru m = membri.Cauta(idMembru);
-            if (m == null) return new Rezultat<Imprumut>(CodRezultat.MembruNegasit);
+            if (m == null) return new RezultatImprumut(CodRezultat.MembruNegasit);
 
             AbstractElem e = catalog.Cauta(idElem);
-            if (e == null) return new Rezultat<Imprumut>(CodRezultat.ElemNegasit);
-            if (e.EsteImprumutat()) return new Rezultat<Imprumut>(CodRezultat.ElemDejaImprumutat);
+            if (e == null) return new RezultatImprumut(CodRezultat.ElemNegasit);
+            if (e.EsteImprumutat()) return new RezultatImprumut(CodRezultat.ElemDejaImprumutat);
 
-            Imprumut i = new Imprumut(m, e);
+            // elementul din sala nu se imprumuta acasa: citirea in sala trebuie confirmata
+            bool inSala = e.EsteInSala();
+            if (inSala && !citireInSala) return new RezultatImprumut(CodRezultat.ElemDoarInSala);
+
+            decimal taxa = e.GetTaxaTotala();
+            if (taxa > 0 && !taxaPlatita)
+            {
+                RezultatImprumut cuTaxa = new RezultatImprumut(CodRezultat.TaxaNeplatita);
+                cuTaxa.Taxa = taxa;
+                return cuTaxa;
+            }
+
+            Imprumut i = new Imprumut(m, e, inSala);
             e.AdaugaImprumut(i);
             m.AdaugaImprumut(i);
-            InregistreazaTranzactie(TipTranzactie.Imprumut, m, e, 0m);
-            return new Rezultat<Imprumut>(CodRezultat.Succes, i);
+            InregistreazaTranzactie(inSala ? TipTranzactie.CitireInSala : TipTranzactie.Imprumut, m, e, 0m);
+            if (taxa > 0) InregistreazaTranzactie(TipTranzactie.PlataTaxa, m, e, taxa);
+
+            RezultatImprumut rez = new RezultatImprumut(CodRezultat.Succes, i);
+            rez.Taxa = taxa;
+            return rez;
         }
 
         public RezultatReturnare ReturneazaElem(string idElem)
@@ -148,7 +164,9 @@ namespace BibliotecaApp
 
             AbstractElem e = catalog.Cauta(idElem);
             if (e == null) return new Rezultat<Retinere>(CodRezultat.ElemNegasit);
+            if (e.EsteInSala()) return new Rezultat<Retinere>(CodRezultat.RetinereInterzisa);
             if (!e.EsteImprumutat()) return new Rezultat<Retinere>(CodRezultat.ElemNeimprumutat);
+
 
             Retinere r = new Retinere(m, e, nrZile);
             if (!e.AdaugaRetinere(r)) return new Rezultat<Retinere>(CodRezultat.RetinereExistenta);

@@ -16,7 +16,7 @@ namespace BibliotecaApp
             return true;
         }
 
-        public T? Cauta(K id)
+        public T Cauta(K id)
         {
             foreach (T e in elemente)
                 if (e.Compara(id)) return e;

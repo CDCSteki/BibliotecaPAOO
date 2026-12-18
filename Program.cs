@@ -1,8 +1,6 @@
 ﻿using BibliotecaApp;
 using System;
 using System.Collections.Generic;
-using System;
-using System.Collections.Generic;
 using System.Globalization;
 
 namespace BibliotecaApp
@@ -123,6 +121,12 @@ namespace BibliotecaApp
             return suma.ToString("0.00", CultureInfo.InvariantCulture) + " lei";
         }
 
+        static bool CitesteDaNu(string mesaj)
+        {
+            string raspuns = Citeste(mesaj).ToLower();
+            return raspuns == "da" || raspuns == "d";
+        }
+
         // ---------------- use-case-uri ----------------
 
         static void AdaugaMembru()
@@ -142,16 +146,20 @@ namespace BibliotecaApp
         {
             string titlu = Citeste("Titlu");
             string autor = Citeste("Autor");
+            bool inSala = CitesteDaNu("Disponibila doar in sala de lectura? (da/nu)");
+            bool cuTaxa = CitesteDaNu("Cu taxa de imprumut (" + Lei(AbstractElemFactory.TAXA) + ")? (da/nu)");
 
-            ParamFactory pfc = new CarteParamFactory(titlu, autor);
+            ParamFactory pfc = new CarteParamFactory(titlu, autor, inSala, cuTaxa ? AbstractElemFactory.TAXA : 0m);
             AfiseazaElemAdaugat(biblioteca.AdaugaElem(pfc));
         }
 
         static void AdaugaRevista()
         {
             string titlu = Citeste("Titlu");
+            bool inSala = CitesteDaNu("Disponibila doar in sala de lectura? (da/nu)");
+            bool cuTaxa = CitesteDaNu("Cu taxa de imprumut (" + Lei(AbstractElemFactory.TAXA) + ")? (da/nu)");
 
-            ParamFactory pfr = new RevistaParamFactory(titlu);
+            ParamFactory pfr = new RevistaParamFactory(titlu, inSala, cuTaxa ? AbstractElemFactory.TAXA : 0m);
             AfiseazaElemAdaugat(biblioteca.AdaugaElem(pfr));
         }
 
@@ -214,15 +222,59 @@ namespace BibliotecaApp
                 AbstractElem e = CitesteElemExistent();
                 if (e == null) return;                   // Anulare
 
-                Rezultat<Imprumut> rez = biblioteca.ImprumutaElem(e.GetID(), m.GetID());
-                if (rez.Succes)
-                    Console.WriteLine("Imprumut inregistrat: " + Nume(e) + ", de returnat pana la la " + rez.Valoare.GetDataLimita().ToString("dd.MM.yyyy"));
-                else
-                    Console.WriteLine(rez.Mesaj);
-
-                string raspuns = Citeste("Mai doreste membrul alte elemente? (da/nu)").ToLower();
-                continua = (raspuns == "da" || raspuns == "d");
+                ProceseazaImprumut(m, e);
+                continua = CitesteDaNu("Mai doreste membrul alte elemente? (da/nu)");
             }
+        }
+
+        static void ProceseazaImprumut(Membru m, AbstractElem e)
+        {
+            // element indisponibil: lasam Biblioteca sa spuna motivul
+            if (e.EsteImprumutat())
+            {
+                Console.WriteLine(biblioteca.ImprumutaElem(e.GetID(), m.GetID(), false, false).Mesaj);
+                return;
+            }
+
+            bool inSala = e.EsteInSala();
+            if (inSala)
+            {
+                Console.WriteLine(Nume(e) + " poate fi citit doar in sala de lectura.");
+                if (!CitesteDaNu("Membrul doreste sa-l citeasca in sala? (da/nu)"))
+                {
+                    Console.WriteLine("Operatie anulata.");
+                    return;
+                }
+            }
+
+            bool taxaPlatita = false;
+            decimal taxa = e.GetTaxaTotala();
+            if (taxa > 0)
+            {
+                Console.WriteLine(Nume(e) + " are taxa: " + Lei(taxa) + ".");
+                taxaPlatita = CitesteDaNu("Membrul plateste taxa acum? (da/nu)");
+                if (!taxaPlatita)
+                {
+                    Console.WriteLine("Operatie anulata: taxa nu a fost platita.");
+                    return;
+                }
+            }
+
+            RezultatImprumut rez = biblioteca.ImprumutaElem(e.GetID(), m.GetID(), inSala, taxaPlatita);
+            if (!rez.Succes)
+            {
+                Console.WriteLine(rez.Mesaj);
+                return;
+            }
+
+            if (inSala)
+                Console.WriteLine(Nume(e) + " este acum in sala de lectura si ramane indisponibil pana la returnare.");
+            else
+                Console.WriteLine("Imprumut inregistrat: " + Nume(e) + ", de returnat pana la " +
+                                  rez.Valoare.GetDataLimita().ToString("dd.MM.yyyy"));
+
+            if (rez.Taxa > 0)
+                Console.WriteLine("Taxa incasata: " + Lei(rez.Taxa));
         }
 
         static void ReturneazaElem()
@@ -249,6 +301,20 @@ namespace BibliotecaApp
         {
             string idMembru = Citeste("ID membru");
             string idElem = Citeste("ID element");
+
+            // anuntam taxa inainte ca membrul sa se angajeze sa astepte elementul
+            AbstractElem e = biblioteca.CautaElem(idElem);
+            if (e != null && !e.EsteInSala() && e.GetTaxaTotala() > 0)
+            {
+                Console.WriteLine(Nume(e) + " are taxa de imprumut: " + Lei(e.GetTaxaTotala()) +
+                                  ", care se plateste la imprumut, nu la plasarea retinerii.");
+                if (!CitesteDaNu("Membrul doreste totusi sa plaseze retinerea? (da/nu)"))
+                {
+                    Console.WriteLine("Operatie anulata.");
+                    return;
+                }
+            }
+
             int nrZile = CitesteInt("Numar zile dupa care elementul nu mai este dorit");
 
             Rezultat<Retinere> rez = biblioteca.PlaseazaRetinere(idMembru, idElem, nrZile);
@@ -294,8 +360,12 @@ namespace BibliotecaApp
 
             Console.WriteLine("Elemente imprumutate:");
             foreach (Imprumut i in imprumuturi)
-                Console.WriteLine("  - " + Nume(i.GetElem()) + " (ID " + i.GetElem().GetID() +
-                                  "), de returnat pana la " + i.GetDataLimita().ToString("dd.MM.yyyy"));
+            {
+                string termen = i.GetInSala()
+                    ? "in sala de lectura"
+                    : "de returnat pana la " + i.GetDataLimita().ToString("dd.MM.yyyy");
+                Console.WriteLine("  - " + Nume(i.GetElem()) + " (ID " + i.GetElem().GetID() + "), " + termen);
+            }
         }
 
         static void CautaElem()

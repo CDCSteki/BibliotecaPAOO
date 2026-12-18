@@ -11,6 +11,8 @@ namespace BibliotecaApp
         void Visit(AbstractElem elem);
         void Visit(Carte carte);
         void Visit(Revista revista);
+        void Visit(ElemCuTaxa elem);
+        void Visit(ElemInSala elem);
 
     }
 }

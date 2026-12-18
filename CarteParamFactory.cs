@@ -9,7 +9,8 @@ namespace BibliotecaApp
     public class CarteParamFactory : ParamFactory
     {
         private string autor;
-        public CarteParamFactory(string titlu, string autor) : base(titlu)
+        public CarteParamFactory(string titlu, string autor) : this(titlu, autor, false, 0m) { }
+        public CarteParamFactory(string titlu, string autor, bool inSala, decimal taxa) : base(titlu, inSala, taxa)
         {
             this.autor = autor;
         }

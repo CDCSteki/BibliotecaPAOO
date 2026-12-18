@@ -10,18 +10,23 @@ namespace BibliotecaApp
     {
         public const int ZileImprumut = 30;
         public const decimal TarifPeZi = 2m;
+        public const int ZileSala = 0;
+        private bool inSala;
 
         private DateTime dataLimita;
         private Membru membru;
         private AbstractElem elem;
 
-        public Imprumut(Membru membru, AbstractElem elem)
+        public Imprumut(Membru membru, AbstractElem elem) : this(membru, elem, false) { }
+
+        public Imprumut(Membru membru, AbstractElem elem, bool inSala)
         {
             this.membru = membru;
             this.elem = elem;
-            this.dataLimita = DateTime.Now.AddDays(ZileImprumut);
+            this.inSala = inSala;
+            this.dataLimita = DateTime.Now.AddDays(inSala ? ZileSala : ZileImprumut);
         }
-
+        public bool GetInSala() { return inSala; }
         public Membru GetMembru() { return membru; }
         public AbstractElem GetElem() { return elem; }
         public DateTime GetDataLimita() { return dataLimita; }
