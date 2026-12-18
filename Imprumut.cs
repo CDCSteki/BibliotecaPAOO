@@ -18,8 +18,6 @@ namespace BibliotecaApp
         private Membru membru;
         private AbstractElem elem;
 
-        public Imprumut(Membru membru, AbstractElem elem) : this(membru, elem, false) { }
-
         public Imprumut(Membru membru, AbstractElem elem, bool inSala)
         {
             this.membru = membru;

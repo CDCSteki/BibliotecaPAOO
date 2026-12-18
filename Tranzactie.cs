@@ -15,9 +15,6 @@ namespace BibliotecaApp
         private AbstractElem elem;
         private decimal suma;
 
-        public Tranzactie(TipTranzactie tip, DateTime data, Membru membru, AbstractElem elem)
-            : this(tip, data, membru, elem, 0m) { }
-
         public Tranzactie(TipTranzactie tip, DateTime data, Membru membru, AbstractElem elem, decimal suma)
         {
             this.tip = tip;

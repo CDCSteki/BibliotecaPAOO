@@ -66,17 +66,6 @@ namespace BibliotecaApp
             return new Rezultat(CodRezultat.Succes);
         }
 
-        public List<AbstractElem> GetElemImprumutate(string idMembru)
-        {
-            Membru m = membri.Cauta(idMembru);
-            if (m == null) return null;
-
-            List<AbstractElem> rezultat = new List<AbstractElem>();
-            foreach (Imprumut i in m.GetImprumuturi())
-                rezultat.Add(i.GetElem());
-            return rezultat;
-        }
-
         public int ParcurgeCatalog(IAbstractElemVisitor viz)
         {
             List<AbstractElem> elemente = catalog.GetToate();
@@ -117,11 +106,6 @@ namespace BibliotecaApp
             RezultatImprumut rez = new RezultatImprumut(CodRezultat.Succes, i);
             rez.Taxa = taxa;
             return rez;
-        }
-
-        public RezultatReturnare ReturneazaElem(string idElem)
-        {
-            return ReturneazaElem(idElem, DateTime.Now);
         }
 
         public RezultatReturnare ReturneazaElem(string idElem, DateTime dataReturnare)
